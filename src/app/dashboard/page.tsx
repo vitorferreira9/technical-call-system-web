@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import { chamadoService } from '../../services/chamado.service';
+import { useLoading } from '../../components/ui/global-loading';
 import { Chamado } from '../../types';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/card';
 import { Badge } from '../../components/ui/badge';
@@ -21,8 +22,8 @@ import { getStatusVariant, getPriorityVariant } from '../../utils/badge.utils';
 
 export default function DashboardPage() {
   const { user, isAdmin } = useAuth();
+  const { setLoading } = useLoading();
   const [chamados, setChamados] = useState<Chamado[]>([]);
-  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (user) {
@@ -32,6 +33,7 @@ export default function DashboardPage() {
   }, [user, isAdmin]);
 
   const loadChamados = async () => {
+    setLoading(true);
     try {
       // Admin vê todos os chamados, usuário comum vê apenas os seus
       const data = isAdmin 
@@ -53,14 +55,6 @@ export default function DashboardPage() {
   const chamadosAtraso = chamados.filter(c => c.status === 'Em atraso').length;
 
   const recentChamados = chamados.slice(0, 5);
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-96">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-6">

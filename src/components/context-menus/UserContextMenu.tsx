@@ -14,22 +14,25 @@ import {
   Eye
 } from 'lucide-react';
 import { Usuario } from '../../types';
+import { EditUserModal } from '../modals/EditUserModal';
+import { ConfirmDialog } from '../modals/ConfirmDialog';
 
 interface UserContextMenuProps {
   user: Usuario;
   children: React.ReactNode;
   onView?: () => void;
-  onEdit?: () => void;
   onDelete?: () => void;
   onSendEmail?: () => void;
+  onUserUpdated?: () => void;
 }
 
 export function UserContextMenu({
+  user,
   children,
   onView,
-  onEdit,
   onDelete,
-  onSendEmail
+  onSendEmail,
+  onUserUpdated
 }: UserContextMenuProps) {
   return (
     <ContextMenu>
@@ -52,19 +55,31 @@ export function UserContextMenu({
         <ContextMenuSeparator />
 
         {/* Editar */}
-        <ContextMenuItem onClick={onEdit}>
-          <Edit className="h-4 w-4 mr-2" />
-          Editar Usuário
-        </ContextMenuItem>
+        <EditUserModal
+          user={user}
+          onUserUpdated={onUserUpdated}
+          trigger={
+            <ContextMenuItem onSelect={(e) => e.preventDefault()}>
+              <Edit className="h-4 w-4 mr-2" />
+              Editar Usuário
+            </ContextMenuItem>
+          }
+        />
 
         {/* Deletar */}
-        <ContextMenuItem 
-          onClick={onDelete}
-          className="text-destructive focus:text-destructive"
-        >
-          <Trash2 className="h-4 w-4 mr-2" />
-          Excluir Usuário
-        </ContextMenuItem>
+        <ConfirmDialog
+          title="Excluir Usuário"
+          description={`Tem certeza que deseja excluir o usuário "${user.nome}"?`}
+          confirmText="Excluir"
+          variant="destructive"
+          onConfirm={onDelete || (() => {})}
+          trigger={
+            <ContextMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive focus:text-destructive">
+              <Trash2 className="h-4 w-4 mr-2" />
+              Excluir Usuário
+            </ContextMenuItem>
+          }
+        />
       </ContextMenuContent>
     </ContextMenu>
   );

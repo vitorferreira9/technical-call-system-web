@@ -12,14 +12,15 @@ import { Button } from '../../../components/ui/button';
 import { ConfirmDialog } from '../../../components/modals/ConfirmDialog';
 import { getCategoryVariant, getStatusVariant, getPriorityVariant } from '../../../utils/badge.utils';
 import { ArrowLeft, Trash2 } from 'lucide-react';
+import { useLoading } from '../../../components/ui/global-loading';
 import Link from 'next/link';
 
 // Funções de badge movidas para badge.utils.ts
 
 export default function MeuChamadoDetalhesPage({ params }: { params: { id: string } }) {
   const router = useRouter();
+  const { setLoading } = useLoading();
   const [chamado, setChamado] = useState<Chamado | null>(null);
-  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     loadChamado();
@@ -27,6 +28,7 @@ export default function MeuChamadoDetalhesPage({ params }: { params: { id: strin
   }, [params.id]);
 
   const loadChamado = async () => {
+    setLoading(true);
     try {
       const data = await chamadoService.getMeuChamado(parseInt(params.id));
       setChamado(data);
@@ -57,13 +59,6 @@ export default function MeuChamadoDetalhesPage({ params }: { params: { id: strin
     }
   };
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-96">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-      </div>
-    );
-  }
 
   if (!chamado) {
     return (
@@ -185,7 +180,7 @@ export default function MeuChamadoDetalhesPage({ params }: { params: { id: strin
 
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Categoria</p>
-                <Badge variant={getCategoryVariant(chamado.categoria)} className="mt-1">
+                <Badge variant={getCategoryVariant()} className="mt-1">
                   {chamado.categoria}
                 </Badge>
               </div>

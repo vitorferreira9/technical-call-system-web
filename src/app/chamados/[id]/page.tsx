@@ -17,13 +17,13 @@ import {
   User, 
   Building, 
   Tag,
-  Trash2,
-  CheckCircle
+  Trash2
 } from 'lucide-react';
 import Link from 'next/link';
 import { ConfirmDialog } from '@/components/modals/ConfirmDialog';
 import { SolutionModal } from '@/components/modals/SolutionModal';
-import { getCategoryVariant, getStatusVariant, getPriorityVariant } from '../../../utils/badge.utils';
+import { getStatusVariant, getPriorityVariant } from '../../../utils/badge.utils';
+import { useLoading } from '../../../components/ui/global-loading';
 
 // Funções de badge movidas para badge.utils.ts
 
@@ -31,11 +31,12 @@ export default function ChamadoDetalhesPage() {
   const params = useParams();
   const router = useRouter();
   const { isAdmin } = useAuth();
+  const { setLoading } = useLoading();
   const [chamado, setChamado] = useState<Chamado | null>(null);
-  const [loading, setLoading] = useState(true);
   const [updatingStatus, setUpdatingStatus] = useState(false);
 
   const loadChamado = async () => {
+    setLoading(true);
     try {
       const data = await chamadoService.getChamadoById(Number(params.id));
       setChamado(data);
@@ -89,13 +90,6 @@ export default function ChamadoDetalhesPage() {
       }
   };
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-96">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-      </div>
-    );
-  }
 
   if (!chamado) {
     return (

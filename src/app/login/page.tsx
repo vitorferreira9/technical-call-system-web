@@ -40,7 +40,7 @@ export default function LoginPage() {
       toast.success('Login realizado com sucesso!');
       router.push('/dashboard');
     } catch (error) {
-      const message = errorUtils.getErrorMessage(error);
+      const message = errorUtils.getErrorMessage(error as Error);
       toast.error(message);
     }
   };
@@ -59,7 +59,7 @@ export default function LoginPage() {
         <CardContent>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div>
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email" className="mb-2 block">Email</Label>
               <Input
                 id="email"
                 type="email"
@@ -73,7 +73,7 @@ export default function LoginPage() {
             </div>
 
             <div>
-              <Label htmlFor="senha">Senha</Label>
+              <Label htmlFor="senha" className="mb-2 block">Senha</Label>
               <div className="relative">
                 <Input
                   id="senha"

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { toast } from 'sonner';
 import { useAuth } from '../../hooks/useAuth';
 import { chamadoService } from '../../services/chamado.service';
@@ -10,18 +10,16 @@ import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/ca
 import { CreateChamadoModal } from '@/components/modals/CreateChamadoModal';
 import { ChamadosDataTable } from '../../components/data-tables/ChamadosDataTable';
 import { ProtectedRoute } from '../../components/layout/ProtectedRoute';
+import { useLoading } from '../../components/ui/global-loading';
 
 export default function ChamadosPage() {
   const { user } = useAuth();
   const isAdmin = user?.tipo_usuario === 'admin';
+  const { setLoading } = useLoading();
   const [chamados, setChamados] = useState<Chamado[]>([]);
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    loadChamados();
-  }, []);
-
-  const loadChamados = async () => {
+  const loadChamados = useCallback(async () => {
+    setLoading(true);
     try {
       const data = await chamadoService.getChamados();
       const chamadosArray = Array.isArray(data) ? data : [];
@@ -33,7 +31,11 @@ export default function ChamadosPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [setLoading]);
+
+  useEffect(() => {
+    loadChamados();
+  }, [loadChamados]);
 
   const handleUpdateStatus = async (id: number, status: string) => {
     if (!isAdmin) return;
@@ -89,13 +91,6 @@ export default function ChamadosPage() {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-96">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-      </div>
-    );
-  }
 
   return (
     <ProtectedRoute requireAdmin>

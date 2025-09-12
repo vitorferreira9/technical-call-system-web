@@ -8,12 +8,6 @@ export const configService = {
     return response.data.data || response.data;
   },
 
-  // Buscar prioridades
-  async getPrioridades(): Promise<string[]> {
-    const response = await api.get('/config/prioridades');
-    return response.data.data || response.data;
-  },
-
   // Obter setores disponíveis (Admin apenas)
   async getSetores(): Promise<string[]> {
     const response = await api.get('/config/setores');

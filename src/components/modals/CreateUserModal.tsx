@@ -23,11 +23,12 @@ import {
   SelectTrigger, 
   SelectValue 
 } from '../ui/select';
-import { Plus, Loader2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { userService } from '../../services/user.service';
 import { configService } from '../../services/config.service';
 import { errorUtils } from '../../utils/error.utils';
 import { CreateUserData } from '../../types';
+import { useLoading } from '../ui/global-loading';
 
 const createUserSchema = z.object({
   nome: z.string().min(1, 'Nome é obrigatório'),
@@ -45,8 +46,7 @@ interface CreateUserModalProps {
 
 export function CreateUserModal({ onUserCreated, trigger }: CreateUserModalProps) {
   const [open, setOpen] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [loadingConfig, setLoadingConfig] = useState(true);
+  const { setLoading } = useLoading();
   const [setores, setSetores] = useState<string[]>([]);
 
   const {
@@ -63,20 +63,20 @@ export function CreateUserModal({ onUserCreated, trigger }: CreateUserModalProps
   const selectedDepartamento = watch('departamento');
 
   useEffect(() => {
-    loadConfig();
-  }, []);
+    const loadConfig = async () => {
+      try {
+        const setoresData = await configService.getSetores();
+        setSetores(setoresData);
+      } catch (error) {
+        const message = errorUtils.getErrorMessage(error as Error);
+        toast.error(message);
+      } finally {
+        setLoading(false);
+      }
+    };
 
-  const loadConfig = async () => {
-    try {
-      const setoresData = await configService.getSetores();
-      setSetores(setoresData);
-    } catch (error) {
-      const message = errorUtils.getErrorMessage(error as Error);
-      toast.error(message);
-    } finally {
-      setLoadingConfig(false);
-    }
-  };
+    loadConfig();
+  }, [setLoading]);
 
   const onSubmit = async (data: CreateUserForm) => {
     setLoading(true);
@@ -99,14 +99,6 @@ export function CreateUserModal({ onUserCreated, trigger }: CreateUserModalProps
     }
   };
 
-  if (loadingConfig) {
-    return (
-      <Button disabled>
-        <Loader2 className="h-4 w-4 animate-spin mr-2" />
-        Carregando...
-      </Button>
-    );
-  }
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -195,22 +187,13 @@ export function CreateUserModal({ onUserCreated, trigger }: CreateUserModalProps
               type="button" 
               variant="outline" 
               onClick={() => setOpen(false)}
-              disabled={loading}
             >
               Cancelar
             </Button>
             <Button 
               type="submit" 
-              disabled={loading}
             >
-              {loading ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                  Criando...
-                </>
-              ) : (
-                'Criar Usuário'
-              )}
+              Criar Usuário
             </Button>
           </div>
         </form>

@@ -9,11 +9,7 @@ export default function PerfilPage() {
   const { user } = useAuth();
 
   if (!user) {
-    return (
-      <div className="flex items-center justify-center min-h-96">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-      </div>
-    );
+    return null;
   }
 
   return (
@@ -89,7 +85,7 @@ export default function PerfilPage() {
             <div className="pt-4 border-t">
               <div className="text-sm text-muted-foreground">
                 <p>Conta criada em: {user.data_cadastro ? new Date(user.data_cadastro).toLocaleDateString('pt-BR') : 'N/A'}</p>
-                <p>Última atualização: {new Date(user.updated_at).toLocaleDateString('pt-BR')}</p>
+                <p>Última atualização: {user.updated_at ? new Date(user.updated_at).toLocaleDateString('pt-BR') : 'N/A'}</p>
               </div>
             </div>
           </CardContent>

@@ -3,7 +3,7 @@
 /**
  * Obtém a variante de badge para categorias - sempre retorna 'default' (cor azul padrão)
  */
-export const getCategoryVariant = (categoria: string): 'default' | 'secondary' | 'success' | 'info' | 'warning' | 'destructive' | 'outline' => {
+export const getCategoryVariant = (): 'default' | 'secondary' | 'success' | 'info' | 'warning' | 'destructive' | 'outline' => {
   return 'default';
 };
 

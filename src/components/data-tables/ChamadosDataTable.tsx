@@ -13,7 +13,7 @@ import {
   getSortedRowModel,
   useReactTable,
 } from '@tanstack/react-table';
-import { ArrowUpDown, ChevronDown, MoreHorizontal, Eye, Trash2, CheckCircle, Edit } from 'lucide-react';
+import { ArrowUpDown, ChevronDown, MoreHorizontal, Eye, Trash2, CheckCircle, Edit, Building } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Checkbox } from '../ui/checkbox';
 import {
@@ -24,7 +24,6 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '../ui/dropdown-menu';
-import { Input } from '../ui/input';
 import {
   Table,
   TableBody,
@@ -46,6 +45,7 @@ import { getCategoryVariant, getStatusVariant, getPriorityVariant } from '../../
 import { DatePicker } from '../ui/date-picker';
 import Link from 'next/link';
 import { EditChamadoModal } from '../modals/EditChamadoModal';
+import { useLoading } from '../ui/global-loading';
 
 // Funções de badge movidas para badge.utils.ts para uso consistente em toda a aplicação
 
@@ -65,6 +65,7 @@ export function ChamadosDataTable({
   onBulkUpdateStatus,
 }: ChamadosDataTableProps) {
   const { user } = useAuth();
+  const { setLoading } = useLoading();
   const isAdmin = user?.tipo_usuario === 'admin';
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
@@ -76,17 +77,23 @@ export function ChamadosDataTable({
   const [prioridades, setPrioridades] = React.useState<ComboboxOption[]>([]);
   const [statusOptions, setStatusOptions] = React.useState<ComboboxOption[]>([]);
   const [usuarios, setUsuarios] = React.useState<ComboboxOption[]>([]);
-  const [loading, setLoading] = React.useState(true);
+  const [departamentos, setDepartamentos] = React.useState<ComboboxOption[]>([]);
   const [dateFilter, setDateFilter] = React.useState<Date | undefined>(undefined);
+  const isLoadingConfigsRef = React.useRef(false);
 
   // Carregar configurações
   React.useEffect(() => {
     const loadConfigurations = async () => {
+      if (isLoadingConfigsRef.current) return; // Previne múltiplas chamadas
+      
+      isLoadingConfigsRef.current = true;
+      setLoading(true);
       try {
         let categoriasData: string[] = [];
         let prioridadesData: string[] = [];
         let statusData: string[] = [];
         let usuariosData: Usuario[] = [];
+        let departamentosData: string[] = [];
 
         try {
           categoriasData = await configService.getCategorias();
@@ -110,12 +117,19 @@ export function ChamadosDataTable({
         }
 
         if (isAdmin) {
-          try {
-            usuariosData = await userService.getUsers();
-          } catch (error) {
-            console.warn('Erro ao carregar usuários:', error);
-            usuariosData = [];
-          }
+        try {
+          usuariosData = await userService.getUsers();
+        } catch (error) {
+          console.warn('Erro ao carregar usuários:', error);
+          usuariosData = [];
+        }
+
+        try {
+          departamentosData = await configService.getSetores();
+        } catch (error) {
+          console.warn('Erro ao carregar departamentos:', error);
+          departamentosData = [];
+        }
         }
 
         setCategorias([
@@ -142,20 +156,19 @@ export function ChamadosDataTable({
             }))
           ]);
         } else {
-          // Para não-admins, extrair usuários únicos dos dados de chamados
-          const uniqueUsers = Array.from(
-            new Map(data.map(chamado => [
-              chamado.usuario_solicitante.nome,
-              chamado.usuario_solicitante
-            ])).values()
-          );
-
           setUsuarios([
-            { value: '', label: 'Todos os solicitantes' },
-            ...uniqueUsers.map(usuario => ({
-              value: usuario.nome,
-              label: `${usuario.nome} (${usuario.departamento})`
-            }))
+            { value: '', label: 'Todos os solicitantes' }
+          ]);
+        }
+
+        if (isAdmin && departamentosData.length > 0) {
+          setDepartamentos([
+            { value: '', label: 'Todos os departamentos' },
+            ...departamentosData.map(dep => ({ value: dep, label: dep }))
+          ]);
+        } else {
+          setDepartamentos([
+            { value: '', label: 'Todos os departamentos' }
           ]);
         }
       } catch (error) {
@@ -171,13 +184,15 @@ export function ChamadosDataTable({
           { value: 'Em atraso', label: 'Em atraso' }
         ]);
         setUsuarios([{ value: '', label: 'Todos os solicitantes' }]);
+        setDepartamentos([{ value: '', label: 'Todos os departamentos' }]);
       } finally {
         setLoading(false);
+        isLoadingConfigsRef.current = false;
       }
     };
 
     loadConfigurations();
-  }, [isAdmin, data]);
+  }, [isAdmin, setLoading]);
 
   const columns: ColumnDef<Chamado>[] = [
     {
@@ -245,6 +260,35 @@ export function ChamadosDataTable({
       },
     },
     {
+      id: 'departamento_solicitante',
+      accessorFn: (row) => row.usuario_solicitante.departamento,
+      header: ({ column }) => {
+        return (
+          <Button
+            variant="ghost"
+            onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
+            className="h-8 px-2"
+          >
+            Departamento
+            <ArrowUpDown className="ml-2 h-4 w-4" />
+          </Button>
+        );
+      },
+      cell: ({ row }) => {
+        const departamento = row.original.usuario_solicitante.departamento;
+        return (
+          <div className="flex items-center gap-2">
+            <Building className="h-4 w-4 text-muted-foreground" />
+            <span className="text-sm">{departamento}</span>
+          </div>
+        );
+      },
+      filterFn: (row, id, value) => {
+        if (!value) return true;
+        return row.original.usuario_solicitante.departamento.toLowerCase().includes(value.toLowerCase());
+      },
+    },
+    {
       accessorKey: 'titulo',
       header: ({ column }) => {
         return (
@@ -275,7 +319,7 @@ export function ChamadosDataTable({
       cell: ({ row }) => {
         const categoria = row.getValue('categoria') as string;
         return (
-          <Badge variant={getCategoryVariant(categoria)}>
+          <Badge variant={getCategoryVariant()}>
             {categoria}
           </Badge>
         );
@@ -422,14 +466,13 @@ export function ChamadosDataTable({
       {/* Toolbar */}
       <div className="flex items-center justify-between">
         <div className="flex flex-1 items-center space-x-2">
-          <Input
-            placeholder="Filtrar por ID..."
-            value={(table.getColumn('id_chamado')?.getFilterValue() as string) ?? ''}
-            onChange={(event) =>
-              table.getColumn('id_chamado')?.setFilterValue(event.target.value)
-            }
-            className="h-8 w-[100px]"
-            type="number"
+          <Combobox
+            options={departamentos}
+            value={(table.getColumn('departamento_solicitante')?.getFilterValue() as string) ?? ''}
+            onValueChange={(value) => table.getColumn('departamento_solicitante')?.setFilterValue(value)}
+            placeholder="Filtrar por departamento"
+            searchPlaceholder="Pesquisar departamento..."
+            className="h-8 w-[220px]"
           />
           <Combobox
             options={usuarios}
@@ -438,15 +481,6 @@ export function ChamadosDataTable({
             placeholder="Solicitante"
             searchPlaceholder="Pesquisar solicitante..."
             className="h-8 w-[180px]"
-            disabled={loading}
-          />
-          <Input
-            placeholder="Filtrar por título..."
-            value={(table.getColumn('titulo')?.getFilterValue() as string) ?? ''}
-            onChange={(event) =>
-              table.getColumn('titulo')?.setFilterValue(event.target.value)
-            }
-            className="h-8 w-[150px] lg:w-[200px]"
           />
           <Combobox
             options={categorias}
@@ -455,7 +489,6 @@ export function ChamadosDataTable({
             placeholder="Categoria"
             searchPlaceholder="Pesquisar categoria..."
             className="h-8 w-[150px]"
-            disabled={loading}
           />
           <Combobox
             options={prioridades}
@@ -464,7 +497,6 @@ export function ChamadosDataTable({
             placeholder="Prioridade"
             searchPlaceholder="Pesquisar prioridade..."
             className="h-8 w-[150px]"
-            disabled={loading}
           />
           <Combobox
             options={statusOptions}
@@ -473,7 +505,6 @@ export function ChamadosDataTable({
             placeholder="Status"
             searchPlaceholder="Pesquisar status..."
             className="h-8 w-[160px]"
-            disabled={loading}
           />
           <DatePicker
             date={dateFilter}
@@ -508,7 +539,9 @@ export function ChamadosDataTable({
                     checked={column.getIsVisible()}
                     onCheckedChange={value => column.toggleVisibility(!!value)}
                   >
-                    {column.id === 'solicitante' ? 'Solicitante' : column.id}
+                    {column.id === 'solicitante' ? 'Solicitante' : 
+                     column.id === 'departamento_solicitante' ? 'Departamento' : 
+                     column.id}
                   </DropdownMenuCheckboxItem>
                 );
               })}

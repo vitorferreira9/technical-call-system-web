@@ -4,6 +4,8 @@ import "./globals.css";
 import { AppLayout } from "../components/layout/AppLayout";
 import { Toaster } from "../components/ui/sonner";
 import { ThemeProvider } from "../components/theme-provider";
+import { AuthProvider } from "../components/providers/AuthProvider";
+import { LoadingProvider } from "../components/ui/global-loading";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -36,10 +38,14 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <AppLayout>
-            {children}
-          </AppLayout>
-          <Toaster />
+          <LoadingProvider>
+            <AuthProvider>
+              <AppLayout>
+                {children}
+              </AppLayout>
+            </AuthProvider>
+            <Toaster />
+          </LoadingProvider>
         </ThemeProvider>
       </body>
     </html>

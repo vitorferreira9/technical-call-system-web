@@ -24,11 +24,12 @@ import {
   SelectTrigger, 
   SelectValue 
 } from '../ui/select';
-import { Plus, Loader2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { chamadoService } from '../../services/chamado.service';
 import { configService } from '../../services/config.service';
 import { errorUtils } from '../../utils/error.utils';
 import { CreateChamadoData } from '../../types';
+import { useLoading } from '../ui/global-loading';
 
 const createChamadoSchema = z.object({
   titulo: z.string().min(1, 'Título é obrigatório'),
@@ -46,8 +47,7 @@ interface CreateChamadoModalProps {
 
 export function CreateChamadoModal({ onChamadoCreated, trigger }: CreateChamadoModalProps) {
   const [open, setOpen] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [loadingConfig, setLoadingConfig] = useState(true);
+  const { setLoading } = useLoading();
   const [categorias, setCategorias] = useState<string[]>([]);
   const [prioridades, setPrioridades] = useState<string[]>([]);
 
@@ -66,25 +66,26 @@ export function CreateChamadoModal({ onChamadoCreated, trigger }: CreateChamadoM
   const selectedPrioridade = watch('prioridade');
 
   useEffect(() => {
-    loadConfig();
-  }, []);
+    const loadConfig = async () => {
+      setLoading(true);
+      try {
+        const [categoriasData, prioridadesData] = await Promise.all([
+          configService.getCategorias(),
+          configService.getPrioridades(),
+        ]);
+        
+        setCategorias(categoriasData);
+        setPrioridades(prioridadesData);
+      } catch (error) {
+        const message = errorUtils.getErrorMessage(error as Error);
+        toast.error(message);
+      } finally {
+        setLoading(false);
+      }
+    };
 
-  const loadConfig = async () => {
-    try {
-      const [categoriasData, prioridadesData] = await Promise.all([
-        configService.getCategorias(),
-        configService.getPrioridades(),
-      ]);
-      
-      setCategorias(categoriasData);
-      setPrioridades(prioridadesData);
-    } catch (error) {
-      const message = errorUtils.getErrorMessage(error as Error);
-      toast.error(message);
-    } finally {
-      setLoadingConfig(false);
-    }
-  };
+    loadConfig();
+  }, [setLoading]);
 
   const onSubmit = async (data: CreateChamadoForm) => {
     setLoading(true);
@@ -102,14 +103,6 @@ export function CreateChamadoModal({ onChamadoCreated, trigger }: CreateChamadoM
     }
   };
 
-  if (loadingConfig) {
-    return (
-      <Button disabled>
-        <Loader2 className="h-4 w-4 animate-spin mr-2" />
-        Carregando...
-      </Button>
-    );
-  }
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -207,22 +200,13 @@ export function CreateChamadoModal({ onChamadoCreated, trigger }: CreateChamadoM
               type="button" 
               variant="outline" 
               onClick={() => setOpen(false)}
-              disabled={loading}
             >
               Cancelar
             </Button>
             <Button 
-              type="submit" 
-              disabled={loading}
+              type="submit"
             >
-              {loading ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                  Criando...
-                </>
-              ) : (
-                'Criar Chamado'
-              )}
+              Criar Chamado
             </Button>
           </div>
         </form>

@@ -53,8 +53,8 @@ export function ChamadoContextMenu({
         {/* Ações de status - apenas admin */}
         {isAdmin && (
           <>
-            {/* Marcar em Atraso */}
-            {chamado.status !== 'Em atraso' && (
+            {/* Marcar em Atraso - não mostrar para chamados concluídos */}
+            {chamado.status !== 'Em atraso' && chamado.status !== 'Concluído' && (
               <ContextMenuItem onClick={() => onUpdateStatus('Em atraso')}>
                 <AlertTriangle className="mr-2 h-4 w-4" />
                 Marcar em Atraso

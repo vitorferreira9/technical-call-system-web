@@ -16,6 +16,7 @@ import { configService } from '../../services/config.service';
 import { Chamado } from '../../types';
 import { errorUtils } from '../../utils/error.utils';
 import { Edit } from 'lucide-react';
+import { useLoading } from '../ui/global-loading';
 
 // Schema de validação
 const editChamadoSchema = z.object({
@@ -36,7 +37,7 @@ interface EditChamadoModalProps {
 
 export function EditChamadoModal({ chamado, trigger, onChamadoUpdated }: EditChamadoModalProps) {
   const [open, setOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const { setLoading } = useLoading();
   const [categorias, setCategorias] = useState<string[]>([]);
   const [prioridades, setPrioridades] = useState<string[]>([]);
   const [statusOptions, setStatusOptions] = useState<string[]>([]);
@@ -76,7 +77,7 @@ export function EditChamadoModal({ chamado, trigger, onChamadoUpdated }: EditCha
   }, [open]);
 
   const handleSubmit = async (data: EditChamadoFormData) => {
-    setIsLoading(true);
+    setLoading(true);
     
     try {
       // Atualizar todos os dados de uma vez usando a rota PUT /chamados/:id
@@ -96,7 +97,7 @@ export function EditChamadoModal({ chamado, trigger, onChamadoUpdated }: EditCha
       const message = errorUtils.getErrorMessage(error as Error);
       toast.error(message);
     } finally {
-      setIsLoading(false);
+      setLoading(false);
     }
   };
 
@@ -139,7 +140,6 @@ export function EditChamadoModal({ chamado, trigger, onChamadoUpdated }: EditCha
               id="titulo"
               {...form.register('titulo')}
               placeholder="Digite o título do chamado"
-              disabled={isLoading}
             />
             {form.formState.errors.titulo && (
               <p className="text-sm text-destructive">
@@ -156,7 +156,6 @@ export function EditChamadoModal({ chamado, trigger, onChamadoUpdated }: EditCha
               {...form.register('descricao')}
               placeholder="Descreva o problema detalhadamente"
               rows={4}
-              disabled={isLoading}
             />
             {form.formState.errors.descricao && (
               <p className="text-sm text-destructive">
@@ -172,7 +171,6 @@ export function EditChamadoModal({ chamado, trigger, onChamadoUpdated }: EditCha
               <Select
                 value={form.watch('categoria')}
                 onValueChange={(value) => form.setValue('categoria', value)}
-                disabled={isLoading}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Selecione..." />
@@ -198,7 +196,6 @@ export function EditChamadoModal({ chamado, trigger, onChamadoUpdated }: EditCha
               <Select
                 value={form.watch('prioridade')}
                 onValueChange={(value) => form.setValue('prioridade', value)}
-                disabled={isLoading}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Selecione..." />
@@ -225,7 +222,6 @@ export function EditChamadoModal({ chamado, trigger, onChamadoUpdated }: EditCha
             <Select
               value={form.watch('status')}
               onValueChange={(value) => form.setValue('status', value)}
-              disabled={isLoading}
             >
               <SelectTrigger>
                 <SelectValue placeholder="Selecione..." />
@@ -250,12 +246,11 @@ export function EditChamadoModal({ chamado, trigger, onChamadoUpdated }: EditCha
               type="button"
               variant="outline"
               onClick={() => setOpen(false)}
-              disabled={isLoading}
             >
               Cancelar
             </Button>
-            <Button type="submit" disabled={isLoading}>
-              {isLoading ? 'Salvando...' : 'Salvar Alterações'}
+            <Button type="submit" >
+              Salvar Alterações
             </Button>
           </DialogFooter>
         </form>

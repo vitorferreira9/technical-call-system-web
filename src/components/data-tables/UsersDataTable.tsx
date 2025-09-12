@@ -25,7 +25,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '../ui/dropdown-menu';
-import { Input } from '../ui/input';
 import {
   Table,
   TableBody,
@@ -42,6 +41,7 @@ import { ConfirmDialog } from '../modals/ConfirmDialog';
 import { Combobox, ComboboxOption } from '../ui/combobox';
 import { configService } from '../../services/config.service';
 import { toast } from 'sonner';
+import { useLoading } from '../ui/global-loading';
 
 interface UsersDataTableProps {
   data: Usuario[];
@@ -56,6 +56,7 @@ export function UsersDataTable({
   onDelete,
   onBulkDelete,
 }: UsersDataTableProps) {
+  const { setLoading } = useLoading();
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
   const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({});
@@ -63,11 +64,15 @@ export function UsersDataTable({
 
   // Estados para configurações
   const [departamentos, setDepartamentos] = React.useState<ComboboxOption[]>([]);
-  const [loading, setLoading] = React.useState(true);
+  const isLoadingConfigsRef = React.useRef(false);
 
   // Carregar configurações
   React.useEffect(() => {
     const loadConfigurations = async () => {
+      if (isLoadingConfigsRef.current) return; // Previne múltiplas chamadas
+      
+      isLoadingConfigsRef.current = true;
+      setLoading(true);
       try {
         const setoresData = await configService.getSetores();
         setDepartamentos([
@@ -76,21 +81,18 @@ export function UsersDataTable({
         ]);
       } catch (error) {
         console.warn('Erro ao carregar configurações:', error);
-        // Fallback: extrair departamentos únicos dos dados de usuários
-        const uniqueDepartments = Array.from(
-          new Set(data.map(user => user.departamento).filter(Boolean))
-        );
+        // Fallback: departamentos padrão
         setDepartamentos([
-          { value: '', label: 'Todos os departamentos' },
-          ...uniqueDepartments.map(dept => ({ value: dept, label: dept }))
+          { value: '', label: 'Todos os departamentos' }
         ]);
       } finally {
         setLoading(false);
+        isLoadingConfigsRef.current = false;
       }
     };
 
     loadConfigurations();
-  }, [data]);
+  }, [setLoading]);
 
   const columns: ColumnDef<Usuario>[] = [
     {
@@ -168,7 +170,17 @@ export function UsersDataTable({
     },
     {
       accessorKey: 'departamento',
-      header: 'Departamento',
+      header: ({ column }) => {
+        return (
+          <Button
+            variant="ghost"
+            onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
+          >
+            Departamento
+            <ArrowUpDown className="ml-2 h-4 w-4" />
+          </Button>
+        );
+      },
       cell: ({ row }) => {
         const departamento = row.getValue('departamento') as string;
         return (
@@ -218,9 +230,9 @@ export function UsersDataTable({
           <UserContextMenu
             user={user}
             onView={() => toast.info('Visualizar perfil em desenvolvimento')}
-            onEdit={() => {}} // Será implementado via EditUserModal diretamente
             onDelete={() => onDelete(user.id_usuario)}
             onSendEmail={() => window.open(`mailto:${user.email}`, '_blank')}
+            onUserUpdated={onRefresh}
           >
             <div className="flex items-center gap-2">
               <DropdownMenu>
@@ -240,7 +252,7 @@ export function UsersDataTable({
                     user={user}
                     onUserUpdated={onRefresh}
                     trigger={
-                      <DropdownMenuItem>
+                      <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
                         <Edit className="mr-2 h-4 w-4" />
                         Editar
                       </DropdownMenuItem>
@@ -249,7 +261,7 @@ export function UsersDataTable({
                   <DropdownMenuSeparator />
                   <ConfirmDialog
                     trigger={
-                      <DropdownMenuItem className="text-destructive">
+                      <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive">
                         <Trash2 className="mr-2 h-4 w-4" />
                         Excluir
                       </DropdownMenuItem>
@@ -258,7 +270,7 @@ export function UsersDataTable({
                     description={`Tem certeza que deseja excluir o usuário "${user.nome}"?`}
                     confirmText="Excluir"
                     variant="destructive"
-                      onConfirm={() => onDelete(user.id_usuario)}
+                    onConfirm={() => onDelete(user.id_usuario)}
                   />
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -299,30 +311,13 @@ export function UsersDataTable({
       {/* Toolbar */}
       <div className="flex items-center justify-between">
         <div className="flex flex-1 items-center space-x-2">
-          <Input
-            placeholder="Filtrar por nome..."
-            value={(table.getColumn('nome')?.getFilterValue() as string) ?? ''}
-            onChange={(event) =>
-              table.getColumn('nome')?.setFilterValue(event.target.value)
-            }
-            className="h-8 w-[150px] lg:w-[250px]"
-          />
-          <Input
-            placeholder="Filtrar por email..."
-            value={(table.getColumn('email')?.getFilterValue() as string) ?? ''}
-            onChange={(event) =>
-              table.getColumn('email')?.setFilterValue(event.target.value)
-            }
-            className="h-8 w-[150px] lg:w-[200px]"
-          />
           <Combobox
             options={departamentos}
             value={(table.getColumn('departamento')?.getFilterValue() as string) ?? ''}
             onValueChange={(value) => table.getColumn('departamento')?.setFilterValue(value)}
-            placeholder="Departamento"
+            placeholder="Filtrar por departamento"
             searchPlaceholder="Pesquisar departamento..."
-            className="h-8 w-[200px]"
-            disabled={loading}
+            className="h-8 w-[250px]"
           />
         </div>
         <DropdownMenu>
@@ -404,7 +399,6 @@ export function UsersDataTable({
                   key={row.id}
                   user={row.original}
                   onView={() => toast.info('Visualizar perfil em desenvolvimento')}
-                  onEdit={() => {}} // Será implementado via EditUserModal diretamente
                         onDelete={() => onDelete(row.original.id_usuario)}
                   onSendEmail={() => window.open(`mailto:${row.original.email}`, '_blank')}
                 >

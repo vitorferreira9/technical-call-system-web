@@ -23,11 +23,12 @@ import {
   SelectTrigger, 
   SelectValue 
 } from '../ui/select';
-import { Edit, Loader2 } from 'lucide-react';
+import { Edit } from 'lucide-react';
 import { userService } from '../../services/user.service';
 import { configService } from '../../services/config.service';
 import { errorUtils } from '../../utils/error.utils';
 import { Usuario, UpdateUserData } from '../../types';
+import { useLoading } from '../ui/global-loading';
 
 const editUserSchema = z.object({
   nome: z.string().min(1, 'Nome é obrigatório'),
@@ -46,8 +47,7 @@ interface EditUserModalProps {
 
 export function EditUserModal({ user, onUserUpdated, trigger }: EditUserModalProps) {
   const [open, setOpen] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [loadingConfig, setLoadingConfig] = useState(true);
+  const { setLoading } = useLoading();
   const [setores, setSetores] = useState<string[]>([]);
 
   const {
@@ -70,8 +70,20 @@ export function EditUserModal({ user, onUserUpdated, trigger }: EditUserModalPro
   const selectedDepartamento = watch('departamento');
 
   useEffect(() => {
+    const loadConfig = async () => {
+      try {
+        const setoresData = await configService.getSetores();
+        setSetores(setoresData);
+      } catch (error) {
+        const message = errorUtils.getErrorMessage(error as Error);
+        toast.error(message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
     loadConfig();
-  }, []);
+  }, [setLoading]);
 
   useEffect(() => {
     if (open) {
@@ -84,18 +96,6 @@ export function EditUserModal({ user, onUserUpdated, trigger }: EditUserModalPro
       });
     }
   }, [open, user, reset]);
-
-  const loadConfig = async () => {
-    try {
-      const setoresData = await configService.getSetores();
-      setSetores(setoresData);
-    } catch (error) {
-      const message = errorUtils.getErrorMessage(error as Error);
-      toast.error(message);
-    } finally {
-      setLoadingConfig(false);
-    }
-  };
 
   const onSubmit = async (data: EditUserForm) => {
     setLoading(true);
@@ -111,7 +111,7 @@ export function EditUserModal({ user, onUserUpdated, trigger }: EditUserModalPro
         updateData.senha = data.senha;
       }
       
-      await userService.updateUser(user.id, updateData);
+      await userService.updateUser(user.id_usuario, updateData);
       toast.success('Usuário atualizado com sucesso!');
       setOpen(false);
       onUserUpdated?.();
@@ -123,13 +123,6 @@ export function EditUserModal({ user, onUserUpdated, trigger }: EditUserModalPro
     }
   };
 
-  if (loadingConfig) {
-    return (
-      <Button variant="ghost" size="sm" disabled>
-        <Loader2 className="h-4 w-4 animate-spin" />
-      </Button>
-    );
-  }
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -217,22 +210,13 @@ export function EditUserModal({ user, onUserUpdated, trigger }: EditUserModalPro
               type="button" 
               variant="outline" 
               onClick={() => setOpen(false)}
-              disabled={loading}
             >
               Cancelar
             </Button>
             <Button 
               type="submit" 
-              disabled={loading}
             >
-              {loading ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                  Salvando...
-                </>
-              ) : (
-                'Salvar Alterações'
-              )}
+              Salvar Alterações
             </Button>
           </div>
         </form>

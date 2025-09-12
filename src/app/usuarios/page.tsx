@@ -1,24 +1,22 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { toast } from 'sonner';
 import { ProtectedRoute } from '../../components/layout/ProtectedRoute';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
 import { userService } from '../../services/user.service';
 import { errorUtils } from '../../utils/error.utils';
 import { Usuario } from '../../types';
+import { useLoading } from '../../components/ui/global-loading';
 import { CreateUserModal } from '../../components/modals/CreateUserModal';
 import { UsersDataTable } from '../../components/data-tables/UsersDataTable';
 
 export default function UsuariosPage() {
   const [users, setUsers] = useState<Usuario[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { setLoading } = useLoading();
 
-  useEffect(() => {
-    loadUsers();
-  }, []);
-
-  const loadUsers = async () => {
+  const loadUsers = useCallback(async () => {
+    setLoading(true);
     try {
       const data = await userService.getUsers();
       // Filtrar apenas usuários comuns (não administradores)
@@ -31,7 +29,11 @@ export default function UsuariosPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [setLoading]);
+
+  useEffect(() => {
+    loadUsers();
+  }, [loadUsers]);
 
   const handleDeleteUser = async (id_usuario: number) => {
     try {
@@ -55,15 +57,6 @@ export default function UsuariosPage() {
     }
   };
 
-  if (loading) {
-    return (
-      <ProtectedRoute requireAdmin>
-        <div className="flex items-center justify-center min-h-96">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-        </div>
-      </ProtectedRoute>
-    );
-  }
 
   return (
     <ProtectedRoute requireAdmin>
@@ -86,18 +79,12 @@ export default function UsuariosPage() {
             <CardTitle>Usuários ({users.length})</CardTitle>
           </CardHeader>
           <CardContent>
-            {loading ? (
-              <div className="flex items-center justify-center py-8">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-              </div>
-            ) : (
               <UsersDataTable
                 data={users}
                 onRefresh={loadUsers}
                 onDelete={handleDeleteUser}
                 onBulkDelete={handleBulkDeleteUsers}
               />
-            )}
           </CardContent>
         </Card>
       </div>

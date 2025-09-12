@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useAuth } from '../../hooks/useAuth';
@@ -15,28 +15,18 @@ import { ConfirmDialog } from '../../components/modals/ConfirmDialog';
 import { getCategoryVariant, getStatusVariant, getPriorityVariant } from '../../utils/badge.utils';
 import { Eye, Trash2, Plus } from 'lucide-react';
 import Link from 'next/link';
+import { useLoading } from '../../components/ui/global-loading';
 
 // Funções de badge movidas para badge.utils.ts
 
 export default function MeusChamadosPage() {
   const { user } = useAuth();
   const router = useRouter();
+  const { setLoading } = useLoading();
   const [chamados, setChamados] = useState<Chamado[]>([]);
-  const [loading, setLoading] = useState(true);
 
-  // Redirecionar admin para a página principal de chamados
-  useEffect(() => {
-    if (user && user.tipo_usuario === 'admin') {
-      router.push('/chamados');
-      return;
-    }
-  }, [user, router]);
-
-  useEffect(() => {
-    loadMeusChamados();
-  }, []);
-
-  const loadMeusChamados = async () => {
+  const loadMeusChamados = useCallback(async () => {
+    setLoading(true);
     try {
       const data = await chamadoService.getMeusChamados();
       const chamadosArray = Array.isArray(data) ? data : [];
@@ -48,7 +38,19 @@ export default function MeusChamadosPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [setLoading]);
+
+  // Redirecionar admin para a página principal de chamados
+  useEffect(() => {
+    if (user && user.tipo_usuario === 'admin') {
+      router.push('/chamados');
+      return;
+    }
+  }, [user, router]);
+
+  useEffect(() => {
+    loadMeusChamados();
+  }, [loadMeusChamados]);
 
   const handleDeleteChamado = async (id: number, status: string) => {
     if (status === 'Concluído') {
@@ -66,13 +68,6 @@ export default function MeusChamadosPage() {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-96">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-6">
@@ -138,7 +133,7 @@ export default function MeusChamadosPage() {
                 </p>
                 
                 <div className="flex flex-wrap gap-2">
-                  <Badge variant={getCategoryVariant(chamado.categoria)} className="text-xs">
+                  <Badge variant={getCategoryVariant()} className="text-xs">
                     {chamado.categoria}
                   </Badge>
                   <Badge variant={getPriorityVariant(chamado.prioridade)} className="text-xs">

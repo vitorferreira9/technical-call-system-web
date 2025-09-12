@@ -16,10 +16,11 @@ import {
 import { Button } from '../ui/button';
 import { Textarea } from '../ui/textarea';
 import { Label } from '../ui/label';
-import { CheckCircle, Loader2 } from 'lucide-react';
+import { CheckCircle } from 'lucide-react';
 import { chamadoService } from '../../services/chamado.service';
 import { errorUtils } from '../../utils/error.utils';
 import { UpdateStatusData } from '../../types';
+import { useLoading } from '../ui/global-loading';
 
 const solutionSchema = z.object({
   solucao: z.string().min(10, 'Solução deve ter pelo menos 10 caracteres'),
@@ -35,7 +36,7 @@ interface SolutionModalProps {
 
 export function SolutionModal({ chamadoId, onSolutionSubmitted, trigger }: SolutionModalProps) {
   const [open, setOpen] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const { setLoading } = useLoading();
 
   const {
     register,
@@ -104,22 +105,13 @@ export function SolutionModal({ chamadoId, onSolutionSubmitted, trigger }: Solut
               type="button" 
               variant="outline" 
               onClick={() => setOpen(false)}
-              disabled={loading}
             >
               Cancelar
             </Button>
             <Button 
               type="submit" 
-              disabled={loading}
             >
-              {loading ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                  Concluindo...
-                </>
-              ) : (
-                'Concluir Chamado'
-              )}
+              Concluir Chamado
             </Button>
           </div>
         </form>
