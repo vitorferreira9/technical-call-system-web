@@ -8,9 +8,9 @@ Web dashboard for the Technical Call System: requesters open and follow up on su
 ## ✨ Features
 
 ### For requesters
-- Open new tickets with department, category and priority
+- Open new tickets with a category and priority
 - Follow up on their own tickets in **My tickets** (`/meus-chamados`), with a detail page per ticket
-- Edit their profile
+- View their profile
 
 ### For the admin
 - **Dashboard** with an overview of the tickets
