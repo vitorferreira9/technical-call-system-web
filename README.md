@@ -3,7 +3,6 @@
 Web dashboard for the Technical Call System: requesters open and follow up on support tickets, and the admin manages tickets and users.
 
 > This is the **frontend**. The REST API lives in [technical-call-system-api](https://github.com/vitorferreira9/technical-call-system-api).
-> **🔗 Live demo: [technical-call-system.vercel.app](https://technical-call-system.vercel.app)**
 
 ## ✨ Features
 
