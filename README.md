@@ -1,36 +1,95 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Technical Call System — Web Dashboard
 
-## Getting Started
+Web dashboard for the Technical Call System: requesters open and follow up on support tickets, and the admin manages tickets and users.
 
-First, run the development server:
+> This is the **frontend**. The REST API lives in [backend-technical-call-system](https://github.com/vitorferreira9/backend-technical-call-system).
+> **🔗 Live demo: [technical-call-system.vercel.app](https://technical-call-system.vercel.app)**
+
+## ✨ Features
+
+### For requesters
+- Open new tickets with department, category and priority
+- Follow up on their own tickets in **My tickets** (`/meus-chamados`), with a detail page per ticket
+- Edit their profile
+
+### For the admin
+- **Dashboard** with an overview of the tickets
+- **Tickets** table (`/chamados`) with sorting, filtering and a right-click context menu
+- Update ticket status (Open → In progress → Done, or Overdue) and record a solution
+- **Users** management (`/usuarios`): create, edit and remove requesters
+
+### Across the app
+- JWT authentication, with protected routes per role (`admin` / `solicitante`)
+- Validated forms with React Hook Form + Zod
+- Light and dark themes
+- Toast notifications and confirmation dialogs
+
+## 🚀 Tech stack
+
+- [Next.js 15](https://nextjs.org) (App Router, Turbopack) + React 19 + TypeScript
+- [Tailwind CSS](https://tailwindcss.com) + [shadcn/ui](https://ui.shadcn.com) (Radix UI primitives)
+- [TanStack Table](https://tanstack.com/table) for data tables
+- [React Hook Form](https://react-hook-form.com) + [Zod](https://zod.dev) for forms
+- [Axios](https://axios-http.com) for API calls, with a token interceptor
+- [next-themes](https://github.com/pacocoursey/next-themes), [Sonner](https://sonner.emilkowal.ski), [date-fns](https://date-fns.org) and [Lucide](https://lucide.dev)
+
+## ⚙️ Getting started
+
+### 1. Run the API
+
+Start [backend-technical-call-system](https://github.com/vitorferreira9/backend-technical-call-system) first. In development, the dashboard expects it at `http://localhost:5000/api`, so set `PORT=5000` in the API's `.env`.
+
+### 2. Install and run the dashboard
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Production
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+In production, the API URL comes from an environment variable:
 
-## Learn More
+```env
+NEXT_PUBLIC_API_URL=https://your-api.example.com/api
+```
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm run build
+npm start
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## 📋 Scripts
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Command         | Description                        |
+| :-------------- | :--------------------------------- |
+| `npm run dev`   | Development server with Turbopack  |
+| `npm run build` | Production build                   |
+| `npm start`     | Serves the production build        |
+| `npm run lint`  | Runs ESLint                        |
 
-## Deploy on Vercel
+## 📁 Project structure
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+src/
+├── app/                 # Routes (App Router)
+│   ├── login/           # Sign in
+│   ├── dashboard/       # Overview
+│   ├── chamados/        # All tickets (admin) + ticket details
+│   ├── meus-chamados/   # Requester's tickets + ticket details
+│   ├── usuarios/        # User management (admin)
+│   └── perfil/          # Profile
+├── components/
+│   ├── data-tables/     # Tickets and users tables (TanStack Table)
+│   ├── modals/          # Create/edit ticket and user, solution, confirm dialogs
+│   ├── context-menus/   # Right-click actions for tables
+│   ├── layout/          # App layout, header, sidebar, protected route
+│   ├── providers/       # Auth provider
+│   └── ui/              # shadcn/ui components
+├── hooks/               # useAuth
+├── services/            # API client and per-resource services
+├── types/               # Shared types
+└── utils/               # Auth, badge and error helpers
+```
