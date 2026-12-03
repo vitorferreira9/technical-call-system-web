@@ -2,7 +2,7 @@
 
 Web dashboard for the Technical Call System: requesters open and follow up on support tickets, and the admin manages tickets and users.
 
-> This is the **frontend**. The REST API lives in [backend-technical-call-system](https://github.com/vitorferreira9/backend-technical-call-system).
+> This is the **frontend**. The REST API lives in [technical-call-system-api](https://github.com/vitorferreira9/technical-call-system-api).
 > **🔗 Live demo: [technical-call-system.vercel.app](https://technical-call-system.vercel.app)**
 
 ## ✨ Features
@@ -37,7 +37,7 @@ Web dashboard for the Technical Call System: requesters open and follow up on su
 
 ### 1. Run the API
 
-Start [backend-technical-call-system](https://github.com/vitorferreira9/backend-technical-call-system) first. In development, the dashboard expects it at `http://localhost:5000/api`, so set `PORT=5000` in the API's `.env`.
+Start [technical-call-system-api](https://github.com/vitorferreira9/technical-call-system-api) first. In development, the dashboard expects it at `http://localhost:5000/api`, so set `PORT=5000` in the API's `.env`.
 
 ### 2. Install and run the dashboard
 
